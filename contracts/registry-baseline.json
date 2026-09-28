@@ -144,10 +144,7 @@
 					"required": true
 				},
 				"#/$defs/SessionSummary/properties/lastStrongAuthAt": {
-					"type": [
-						"string",
-						"null"
-					]
+					"type": ["string", "null"]
 				}
 			}
 		},
@@ -169,10 +166,7 @@
 				},
 				"#/$defs/LogoutStatusValue": {
 					"type": "string",
-					"enum": [
-						"LoggedOut",
-						"AlreadyLoggedOut"
-					]
+					"enum": ["LoggedOut", "AlreadyLoggedOut"]
 				}
 			}
 		},
@@ -336,10 +330,7 @@
 					"required": true
 				},
 				"#/properties/emailVerifiedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/createdAt": {
@@ -389,10 +380,7 @@
 					"required": true
 				},
 				"#/properties/lastStrongAuthAt": {
-					"type": [
-						"string",
-						"null"
-					]
+					"type": ["string", "null"]
 				}
 			}
 		},
@@ -413,24 +401,15 @@
 					"required": true
 				},
 				"#/properties/deletionRequestedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/gracePeriodDaysRemaining": {
-					"type": [
-						"integer",
-						"null"
-					],
+					"type": ["integer", "null"],
 					"required": true
 				},
 				"#/properties/executeAfter": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/canCancelDeletion": {
@@ -490,12 +469,7 @@
 				},
 				"#/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/name": {
@@ -519,12 +493,7 @@
 				},
 				"#/$defs/CreateResourceResponse/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/$defs/CreateResourceResponse/properties/name": {
@@ -533,12 +502,7 @@
 				},
 				"#/$defs/CreateResourceResponse/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Trashed", "Purging", "Purged"],
 					"required": true
 				},
 				"#/$defs/CreateResourceResponse/properties/createdAt": {
@@ -587,9 +551,7 @@
 				},
 				"#/$defs/ProposeChangeSetResponse/properties/status": {
 					"type": "string",
-					"enum": [
-						"Proposed"
-					],
+					"enum": ["Proposed"],
 					"required": true
 				}
 			}
@@ -612,9 +574,7 @@
 				},
 				"#/properties/status": {
 					"type": "string",
-					"enum": [
-						"Applied"
-					],
+					"enum": ["Applied"],
 					"required": true
 				}
 			}
@@ -704,19 +664,12 @@
 					"type": "integer"
 				},
 				"#/properties/createdBy": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/reason": {
 					"type": "string",
-					"enum": [
-						"import",
-						"history-restore",
-						"ai-changeset"
-					],
+					"enum": ["import", "history-restore", "ai-changeset"],
 					"required": true
 				},
 				"#/properties/restoreTargetSeq": {
@@ -764,12 +717,7 @@
 				},
 				"#/$defs/RestoreResourceResponse/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Trashed", "Purging", "Purged"],
 					"required": true
 				}
 			}
@@ -799,12 +747,7 @@
 				},
 				"#/$defs/TrashResourceResponse/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Trashed", "Purging", "Purged"],
 					"required": true
 				}
 			}
@@ -989,32 +932,19 @@
 				},
 				"#/properties/items/items/properties/kind": {
 					"type": "string",
-					"enum": [
-						"Checkpoint",
-						"NamedVersion",
-						"Restore"
-					],
+					"enum": ["Checkpoint", "NamedVersion", "Restore"],
 					"required": true
 				},
 				"#/properties/items/items/properties/label": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/items/items/properties/author": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/items/items/properties/occurredAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -1115,17 +1045,11 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/createdAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/items/items/properties/readAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/unreadCount": {
@@ -1178,12 +1102,7 @@
 				},
 				"#/properties/resource/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/resource/properties/name": {
@@ -1195,10 +1114,7 @@
 					"required": true
 				},
 				"#/properties/content/properties/snapshot": {
-					"type": [
-						"object",
-						"null"
-					],
+					"type": ["object", "null"],
 					"required": true
 				},
 				"#/properties/content/properties/journalSeq": {
@@ -1292,12 +1208,7 @@
 				},
 				"#/properties/resource/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/resource/properties/name": {
@@ -1309,10 +1220,7 @@
 					"required": true
 				},
 				"#/properties/content/properties/snapshot": {
-					"type": [
-						"object",
-						"null"
-					],
+					"type": ["object", "null"],
 					"required": true
 				},
 				"#/properties/content/properties/journalSeq": {
@@ -1452,10 +1360,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/updatedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -1527,10 +1432,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/readAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -1598,10 +1500,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/lastUsedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -1659,10 +1558,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/createdAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -1760,12 +1656,7 @@
 				},
 				"#/properties/items/items/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/items/items/properties/score": {
@@ -1773,10 +1664,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/snippet": {
-					"type": [
-						"string",
-						"null"
-					]
+					"type": ["string", "null"]
 				}
 			}
 		},
@@ -1871,11 +1759,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/status": {
-					"enum": [
-						"Open",
-						"Resolved",
-						"Detached"
-					],
+					"enum": ["Open", "Resolved", "Detached"],
 					"required": true
 				},
 				"#/properties/items/items/properties/createdBy": {
@@ -1883,10 +1767,7 @@
 					"required": true
 				},
 				"#/properties/items/items/properties/resolvedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/items/items/properties/resolvedBy": {
@@ -1981,22 +1862,12 @@
 				},
 				"#/properties/items/items/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/items/items/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Trashed", "Purging", "Purged"],
 					"required": true
 				},
 				"#/$defs/ListResourcesQueryParameters": {
@@ -2028,12 +1899,7 @@
 				},
 				"#/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/name": {
@@ -2042,12 +1908,7 @@
 				},
 				"#/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Trashed", "Purging", "Purged"],
 					"required": true
 				},
 				"#/properties/journalSeq": {
@@ -2055,10 +1916,7 @@
 					"required": true
 				},
 				"#/properties/snapshot": {
-					"type": [
-						"object",
-						"null"
-					],
+					"type": ["object", "null"],
 					"required": true
 				},
 				"#/$defs/TextNode": {
@@ -2076,12 +1934,7 @@
 				},
 				"#/$defs/TextNode/properties/marks/items": {
 					"type": "string",
-					"enum": [
-						"bold",
-						"italic",
-						"code",
-						"link"
-					]
+					"enum": ["bold", "italic", "code", "link"]
 				},
 				"#/$defs/TextNode/properties/href": {
 					"type": "string"
@@ -2106,14 +1959,7 @@
 				},
 				"#/$defs/HeadingNode/properties/level": {
 					"type": "integer",
-					"enum": [
-						1,
-						2,
-						3,
-						4,
-						5,
-						6
-					],
+					"enum": [1, 2, 3, 4, 5, 6],
 					"required": true
 				},
 				"#/$defs/HeadingNode/properties/children": {
@@ -2200,10 +2046,7 @@
 				},
 				"#/$defs/AssetNode/properties/kind": {
 					"type": "string",
-					"enum": [
-						"image",
-						"attachment"
-					],
+					"enum": ["image", "attachment"],
 					"required": true
 				},
 				"#/$defs/AssetNode/properties/nodeId": {
@@ -2259,19 +2102,12 @@
 				},
 				"#/properties/workspaces/items/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/properties/workspaces/items/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"DeletionPending",
-						"Deleted"
-					],
+					"enum": ["Active", "DeletionPending", "Deleted"],
 					"required": true
 				},
 				"#/properties/workspaces/items/properties/createdAt": {
@@ -2302,11 +2138,7 @@
 				},
 				"#/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"DeletionPending",
-						"Deleted"
-					],
+					"enum": ["Active", "DeletionPending", "Deleted"],
 					"required": true
 				},
 				"#/properties/createdAt": {
@@ -2417,10 +2249,7 @@
 					"ref": "#/$defs/ProjectSummary"
 				},
 				"#/properties/nextCursor": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/ProjectSummary": {
@@ -2440,13 +2269,7 @@
 				},
 				"#/$defs/ProjectSummary/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Archived",
-						"Trashed",
-						"Purging",
-						"Purged"
-					],
+					"enum": ["Active", "Archived", "Trashed", "Purging", "Purged"],
 					"required": true
 				},
 				"#/$defs/ProjectSummary/properties/updatedAt": {
@@ -2483,29 +2306,16 @@
 					"ref": "#/$defs/FolderSummary"
 				},
 				"#/properties/nextCursor": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/ProjectLifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Archived",
-						"Trashed",
-						"Purging",
-						"Purged"
-					]
+					"enum": ["Active", "Archived", "Trashed", "Purging", "Purged"]
 				},
 				"#/$defs/FolderLifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Deleted"
-					]
+					"enum": ["Active", "Trashed", "Deleted"]
 				},
 				"#/$defs/ProjectSummary": {
 					"type": "object"
@@ -2565,10 +2375,7 @@
 					"ref": "#/$defs/FolderSummary"
 				},
 				"#/properties/nextCursor": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/FolderSummary": {
@@ -2584,11 +2391,7 @@
 				},
 				"#/$defs/FolderSummary/properties/lifecycle": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Trashed",
-						"Deleted"
-					],
+					"enum": ["Active", "Trashed", "Deleted"],
 					"required": true
 				},
 				"#/$defs/FolderSummary/properties/hasChildren": {
@@ -3122,10 +2925,7 @@
 				},
 				"#/properties/members/items/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/properties/members/items/properties/createdAt": {
@@ -3166,12 +2966,7 @@
 				},
 				"#/properties/invitations/items/properties/state": {
 					"type": "string",
-					"enum": [
-						"Pending",
-						"Accepted",
-						"Expired",
-						"Revoked"
-					],
+					"enum": ["Pending", "Accepted", "Expired", "Revoked"],
 					"required": true
 				},
 				"#/properties/invitations/items/properties/expiresAt": {
@@ -3213,10 +3008,7 @@
 				},
 				"#/$defs/AcceptWorkspaceInvitationResponse/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/$defs/AcceptWorkspaceInvitationResponse/properties/email": {
@@ -3247,10 +3039,7 @@
 				},
 				"#/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/properties/email": {
@@ -3288,10 +3077,7 @@
 				},
 				"#/$defs/RevokeWorkspaceInvitationResponse/properties/state": {
 					"type": "string",
-					"enum": [
-						"Expired",
-						"Revoked"
-					],
+					"enum": ["Expired", "Revoked"],
 					"required": true
 				},
 				"#/$defs/RevokeWorkspaceInvitationResponse/properties/expiresAt": {
@@ -3361,21 +3147,12 @@
 				},
 				"#/properties/members/items/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/properties/members/items/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/properties/members/items/properties/createdAt": {
@@ -3406,13 +3183,7 @@
 				},
 				"#/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/$defs/SetProjectMemberRoleResponse": {
@@ -3432,21 +3203,12 @@
 				},
 				"#/$defs/SetProjectMemberRoleResponse/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/$defs/SetProjectMemberRoleResponse/properties/membershipKind": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Member"
-					],
+					"enum": ["Owner", "Member"],
 					"required": true
 				},
 				"#/$defs/SetProjectMemberRoleResponse/properties/createdAt": {
@@ -3520,13 +3282,7 @@
 				},
 				"#/properties/permissions/items/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/properties/permissions/items/properties/createdAt": {
@@ -3595,13 +3351,7 @@
 				},
 				"#/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/$defs/SetResourcePermissionResponse": {
@@ -3621,13 +3371,7 @@
 				},
 				"#/$defs/SetResourcePermissionResponse/properties/role": {
 					"type": "string",
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read"
-					],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read"],
 					"required": true
 				},
 				"#/$defs/SetResourcePermissionResponse/properties/createdAt": {
@@ -3732,11 +3476,7 @@
 				},
 				"#/$defs/ShareLinkMetadata/properties/status": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Revoked",
-						"Expired"
-					],
+					"enum": ["Active", "Revoked", "Expired"],
 					"required": true
 				},
 				"#/$defs/ShareLinkMetadata/properties/expiresAt": {
@@ -3831,19 +3571,11 @@
 				},
 				"#/properties/resourceType": {
 					"type": "string",
-					"enum": [
-						"document",
-						"code",
-						"markdown",
-						"text"
-					],
+					"enum": ["document", "code", "markdown", "text"],
 					"required": true
 				},
 				"#/properties/snapshot": {
-					"type": [
-						"object",
-						"null"
-					],
+					"type": ["object", "null"],
 					"required": true
 				},
 				"#/properties/journalSeq": {
@@ -3862,11 +3594,7 @@
 				},
 				"#/properties/scopeType": {
 					"type": "string",
-					"enum": [
-						"workspace",
-						"project",
-						"resource"
-					],
+					"enum": ["workspace", "project", "resource"],
 					"required": true
 				},
 				"#/properties/scopeId": {
@@ -3884,19 +3612,8 @@
 					"required": true
 				},
 				"#/properties/role": {
-					"type": [
-						"string",
-						"null"
-					],
-					"enum": [
-						"Owner",
-						"Manage",
-						"Edit",
-						"Comment",
-						"Read",
-						"Member",
-						null
-					]
+					"type": ["string", "null"],
+					"enum": ["Owner", "Manage", "Edit", "Comment", "Read", "Member", null]
 				},
 				"#/properties/occurredAt": {
 					"type": "string",
@@ -4586,38 +4303,23 @@
 					"required": true
 				},
 				"#/$defs/TaskProgressUpdatedPayload/properties/stage": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskProgressUpdatedPayload/properties/messageCode": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskProgressUpdatedPayload/properties/current": {
-					"type": [
-						"integer",
-						"null"
-					],
+					"type": ["integer", "null"],
 					"required": true
 				},
 				"#/$defs/TaskProgressUpdatedPayload/properties/total": {
-					"type": [
-						"integer",
-						"null"
-					],
+					"type": ["integer", "null"],
 					"required": true
 				},
 				"#/$defs/TaskProgressUpdatedPayload/properties/percentage": {
-					"type": [
-						"number",
-						"null"
-					],
+					"type": ["number", "null"],
 					"required": true
 				}
 			}
@@ -4654,10 +4356,7 @@
 					"required": true
 				},
 				"#/$defs/CommentAddedFrame/properties/sequence": {
-					"type": [
-						"integer",
-						"null"
-					]
+					"type": ["integer", "null"]
 				},
 				"#/$defs/CommentAddedFrame/properties/occurredAt": {
 					"type": "string",
@@ -4690,10 +4389,7 @@
 					"required": true
 				},
 				"#/$defs/CommentEditedFrame/properties/sequence": {
-					"type": [
-						"integer",
-						"null"
-					]
+					"type": ["integer", "null"]
 				},
 				"#/$defs/CommentEditedFrame/properties/occurredAt": {
 					"type": "string",
@@ -4726,10 +4422,7 @@
 					"required": true
 				},
 				"#/$defs/CommentDeletedFrame/properties/sequence": {
-					"type": [
-						"integer",
-						"null"
-					]
+					"type": ["integer", "null"]
 				},
 				"#/$defs/CommentDeletedFrame/properties/occurredAt": {
 					"type": "string",
@@ -4762,10 +4455,7 @@
 					"required": true
 				},
 				"#/$defs/ThreadResolvedFrame/properties/sequence": {
-					"type": [
-						"integer",
-						"null"
-					]
+					"type": ["integer", "null"]
 				},
 				"#/$defs/ThreadResolvedFrame/properties/occurredAt": {
 					"type": "string",
@@ -4798,10 +4488,7 @@
 					"required": true
 				},
 				"#/$defs/ThreadReopenedFrame/properties/sequence": {
-					"type": [
-						"integer",
-						"null"
-					]
+					"type": ["integer", "null"]
 				},
 				"#/$defs/ThreadReopenedFrame/properties/occurredAt": {
 					"type": "string",
@@ -4860,20 +4547,14 @@
 					"required": true
 				},
 				"#/$defs/ThreadTransitionPayload/properties/status": {
-					"enum": [
-						"Open",
-						"Resolved"
-					],
+					"enum": ["Open", "Resolved"],
 					"required": true
 				},
 				"#/$defs/ThreadTransitionPayload/properties/resolvedBy": {
 					"required": true
 				},
 				"#/$defs/ThreadTransitionPayload/properties/resolvedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
@@ -4969,12 +4650,7 @@
 				},
 				"#/$defs/RealtimeFrameHeaderBase/properties/frameType": {
 					"type": "string",
-					"enum": [
-						"Control",
-						"Sync",
-						"Awareness",
-						"System"
-					],
+					"enum": ["Control", "Sync", "Awareness", "System"],
 					"required": true
 				},
 				"#/$defs/RealtimeFrameHeaderBase/properties/messageType": {
@@ -4983,10 +4659,7 @@
 				},
 				"#/$defs/RealtimeFrameHeaderBase/properties/payloadKind": {
 					"type": "string",
-					"enum": [
-						"binary",
-						"json"
-					],
+					"enum": ["binary", "json"],
 					"required": true
 				},
 				"#/$defs/RealtimeFrameHeaderBase/properties/resourceId": {
@@ -5101,10 +4774,7 @@
 					"required": true
 				},
 				"#/$defs/ShareStateFrame/properties/payload/properties/stateKind": {
-					"enum": [
-						"yjs",
-						"checkpoint"
-					],
+					"enum": ["yjs", "checkpoint"],
 					"required": true
 				}
 			}
@@ -5347,13 +5017,7 @@
 				},
 				"#/$defs/SessionStatusValue": {
 					"type": "string",
-					"enum": [
-						"Active",
-						"Replaced",
-						"LoggedOut",
-						"Expired",
-						"Revoked"
-					]
+					"enum": ["Active", "Replaced", "LoggedOut", "Expired", "Revoked"]
 				},
 				"#/$defs/SessionReplacementReason": {
 					"type": "string",
@@ -5395,10 +5059,7 @@
 					"required": true
 				},
 				"#/$defs/UploadAssetBody/properties/mime": {
-					"type": [
-						"string",
-						"null"
-					]
+					"type": ["string", "null"]
 				},
 				"#/$defs/UploadAssetResponse": {
 					"type": "object"
@@ -5465,10 +5126,7 @@
 					"required": true
 				},
 				"#/properties/assets/items/properties/mime": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/properties/assets/items/properties/sizeBytes": {
@@ -5535,45 +5193,27 @@
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/stage": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/messageCode": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/current": {
-					"type": [
-						"integer",
-						"null"
-					],
+					"type": ["integer", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/total": {
-					"type": [
-						"integer",
-						"null"
-					],
+					"type": ["integer", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/percentage": {
-					"type": [
-						"number",
-						"null"
-					],
+					"type": ["number", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/updatedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/retryCount": {
@@ -5584,38 +5224,23 @@
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/cancelRequestedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/queuedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/startedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/finishedAt": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				},
 				"#/$defs/TaskSummary/properties/failureCode": {
-					"type": [
-						"string",
-						"null"
-					],
+					"type": ["string", "null"],
 					"required": true
 				}
 			}
