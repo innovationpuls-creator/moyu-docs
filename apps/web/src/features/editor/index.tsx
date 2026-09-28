@@ -425,7 +425,9 @@ function ResourceEditor({
 	const [markdownDraft, setMarkdownDraft] = useState(() =>
 		nodesToMarkdown(document.getNodes()),
 	);
-	const markdownDirtyRef = useRef(false);
+	// 源码输入标记：仅在源码 textarea 自身 onChange 期间为 true，
+	// 防止订阅回调用归一化后的投影覆盖用户正在输入的草稿。
+	const sourceTypingRef = useRef(false);
 	const committedMarkdownRef = useRef("");
 	const [title, setTitle] = useState(cache.name);
 	const [journalSeq, setJournalSeq] = useState(cache.journalSeq);
@@ -452,7 +454,7 @@ function ResourceEditor({
 	const switchEditorMode = useCallback(
 		(next: EditorMode) => {
 			editorModeRef.current = next;
-			if (next === "source" && !markdownDirtyRef.current) {
+			if (next === "source") {
 				const nodes = document.getNodes();
 				editorSurfaceNodesRef.current = nodes;
 				const markdown = nodesToMarkdown(nodes);
@@ -745,7 +747,7 @@ function ResourceEditor({
 			if (editorModeRef.current === "reading") {
 				setReadNodes(nodes);
 			}
-			if (!markdownDirtyRef.current) {
+			if (!sourceTypingRef.current) {
 				const markdown = nodesToMarkdown(nodes);
 				if (markdown !== committedMarkdownRef.current) {
 					committedMarkdownRef.current = markdown;
@@ -1470,9 +1472,10 @@ function ResourceEditor({
 								value={markdownDraft}
 								onChange={(event) => {
 									const value = event.target.value;
-									markdownDirtyRef.current = true;
-									setMarkdownDraft(value);
+									sourceTypingRef.current = true;
 									document.setNodes(markdownToNodes(value));
+									sourceTypingRef.current = false;
+									setMarkdownDraft(value);
 								}}
 								aria-label="文档 Markdown 源码"
 								data-testid="editor-draft-textarea"
