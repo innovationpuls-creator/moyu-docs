@@ -430,7 +430,9 @@ export function replaceFragment(doc: Y.Doc, nodes: ContentNode[]): void {
 	}, "resource-content-mutation");
 }
 
-function normalizeSnapshot(value: unknown): ResourceContentSnapshot {
+/** Normalize an untrusted snapshot shape into canonical ContentNodes
+ * (used by mutation paths and checkpoint recovery). */
+export function normalizeSnapshot(value: unknown): ResourceContentSnapshot {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		throw new ResourceContentError(
 			"RESOURCE_CONTENT_UNAVAILABLE",
@@ -486,13 +488,24 @@ function validateNode(node: ContentNode): ContentNode {
 		case "text": {
 			if (typeof node.text !== "string") throw invalidNode("text node");
 			const marks = node.marks ?? [];
-			if (marks.some((mark) => !["bold", "italic", "code"].includes(mark))) {
+			if (
+				marks.some((mark) => !["bold", "italic", "code", "link"].includes(mark))
+			) {
 				throw invalidNode("text marks");
+			}
+			if (marks.includes("link")) {
+				if (typeof node.href !== "string" || node.href.length === 0) {
+					throw invalidNode("link mark href");
+				}
+			}
+			if (node.href !== undefined && !marks.includes("link")) {
+				throw invalidNode("href without link mark");
 			}
 			return {
 				kind: "text",
 				text: node.text,
 				...(marks.length ? { marks } : {}),
+				...(node.href !== undefined ? { href: node.href } : {}),
 			};
 		}
 		case "paragraph":
@@ -500,8 +513,27 @@ function validateNode(node: ContentNode): ContentNode {
 				kind: "paragraph",
 				children: validateTextChildren(node.children ?? []),
 			};
+		case "blockquote":
+			return {
+				kind: "blockquote",
+				children: validateTextChildren(node.children ?? []),
+			};
+		case "code_block":
+			if (typeof node.text !== "string") throw invalidNode("code_block text");
+			if (node.language !== undefined && typeof node.language !== "string") {
+				throw invalidNode("code_block language");
+			}
+			return {
+				kind: "code_block",
+				text: node.text,
+				...(node.language ? { language: node.language } : {}),
+			};
+		case "hr":
+			return { kind: "hr" };
 		case "heading":
-			if (![1, 2, 3].includes(node.level)) throw invalidNode("heading level");
+			if (![1, 2, 3, 4, 5, 6].includes(node.level)) {
+				throw invalidNode("heading level");
+			}
 			return {
 				kind: "heading",
 				level: node.level,
@@ -515,6 +547,24 @@ function validateNode(node: ContentNode): ContentNode {
 					if (child.kind !== "paragraph") throw invalidNode("list item");
 					return {
 						kind: "paragraph",
+						children: validateTextChildren(child.children ?? []),
+					};
+				}),
+			};
+		case "task_list":
+			return {
+				kind: "task_list",
+				children: (node.children ?? []).map((child) => {
+					if (child.kind !== "paragraph") throw invalidNode("task item");
+					if (
+						child.checked !== undefined &&
+						typeof child.checked !== "boolean"
+					) {
+						throw invalidNode("task checked");
+					}
+					return {
+						kind: "paragraph",
+						...(child.checked === true ? { checked: true } : {}),
 						children: validateTextChildren(child.children ?? []),
 					};
 				}),
@@ -563,8 +613,14 @@ function contentNodesToText(nodes: ContentNode[]): string {
 					return node.text;
 				case "paragraph":
 				case "heading":
+				case "blockquote":
 					return (node.children ?? []).map((child) => child.text).join("");
+				case "code_block":
+					return node.text;
+				case "hr":
+					return "---";
 				case "list":
+				case "task_list":
 					return (node.children ?? [])
 						.map((paragraph) =>
 							(paragraph.children ?? []).map((child) => child.text).join(""),
@@ -602,7 +658,8 @@ function nodeToXml(node: ContentNode): Y.XmlElement {
 			return element;
 		}
 		case "paragraph":
-		case "heading": {
+		case "heading":
+		case "blockquote": {
 			const element = new Y.XmlElement(node.kind);
 			if (node.kind === "heading") {
 				element.setAttribute("level", String(node.level));
@@ -611,6 +668,16 @@ function nodeToXml(node: ContentNode): Y.XmlElement {
 			if (children.length > 0) element.insert(0, children);
 			return element;
 		}
+		case "code_block": {
+			const element = new Y.XmlElement("code_block");
+			if (node.language) element.setAttribute("language", node.language);
+			if (node.text.length > 0) {
+				element.insert(0, [textToXml({ kind: "text", text: node.text })]);
+			}
+			return element;
+		}
+		case "hr":
+			return new Y.XmlElement("hr");
 		case "list": {
 			const list = new Y.XmlElement(
 				node.ordered ? "orderedList" : "bulletList",
@@ -618,6 +685,22 @@ function nodeToXml(node: ContentNode): Y.XmlElement {
 			const items = (node.children ?? []).map((paragraph) => {
 				const item = new Y.XmlElement("listItem");
 				item.insert(0, [nodeToXml(paragraph)]);
+				return item;
+			});
+			if (items.length > 0) list.insert(0, items);
+			return list;
+		}
+		case "task_list": {
+			const list = new Y.XmlElement("taskList");
+			const items = (node.children ?? []).map((paragraph) => {
+				const item = new Y.XmlElement("taskItem");
+				item.setAttribute(
+					"checked",
+					paragraph.checked === true ? "true" : "false",
+				);
+				item.insert(0, [
+					nodeToXml({ kind: "paragraph", children: paragraph.children ?? [] }),
+				]);
 				return item;
 			});
 			if (items.length > 0) list.insert(0, items);
@@ -631,11 +714,12 @@ function nodeToXml(node: ContentNode): Y.XmlElement {
 function textToXml(node: TextNode): Y.XmlText {
 	const text = new Y.XmlText();
 	if (node.text.length > 0) {
-		const attributes: Record<string, Record<string, never>> = {};
+		const attributes: Record<string, Record<string, unknown>> = {};
 		for (const mark of node.marks ?? []) {
-			attributes[
-				mark === "bold" ? "strong" : mark === "italic" ? "em" : "code"
-			] = {};
+			if (mark === "bold") attributes.strong = {};
+			else if (mark === "italic") attributes.em = {};
+			else if (mark === "code") attributes.code = {};
+			else if (mark === "link") attributes.link = { href: node.href ?? "" };
 		}
 		text.insert(
 			0,
@@ -647,17 +731,35 @@ function textToXml(node: TextNode): Y.XmlText {
 }
 
 function nodeFromXml(element: Y.XmlElement): ContentNode {
-	if (element.nodeName === "paragraph") {
-		return { kind: "paragraph", children: readTextChildren(element) };
+	if (element.nodeName === "paragraph" || element.nodeName === "blockquote") {
+		return {
+			kind: element.nodeName,
+			children: readTextChildren(element),
+		};
 	}
 	if (element.nodeName === "heading") {
 		const level = Number(element.getAttribute("level") ?? 1);
-		if (![1, 2, 3].includes(level)) throw invalidNode("Yjs heading level");
+		if (![1, 2, 3, 4, 5, 6].includes(level))
+			throw invalidNode("Yjs heading level");
 		return {
 			kind: "heading",
-			level: level as 1 | 2 | 3,
+			level: level as 1 | 2 | 3 | 4 | 5 | 6,
 			children: readTextChildren(element),
 		};
+	}
+	if (element.nodeName === "code_block") {
+		return {
+			kind: "code_block",
+			text: readTextChildren(element)
+				.map((child) => child.text)
+				.join(""),
+			...(element.getAttribute("language")
+				? { language: String(element.getAttribute("language")) }
+				: {}),
+		};
+	}
+	if (element.nodeName === "hr") {
+		return { kind: "hr" };
 	}
 	if (element.nodeName === "bulletList" || element.nodeName === "orderedList") {
 		return {
@@ -682,6 +784,30 @@ function nodeFromXml(element: Y.XmlElement): ContentNode {
 			}),
 		};
 	}
+	if (element.nodeName === "taskList") {
+		return {
+			kind: "task_list",
+			children: element.toArray().map((item) => {
+				if (!(item instanceof Y.XmlElement) || item.nodeName !== "taskItem") {
+					throw invalidNode("Yjs task item");
+				}
+				const children = item.toArray();
+				if (
+					children.length !== 1 ||
+					!(children[0] instanceof Y.XmlElement) ||
+					children[0].nodeName !== "paragraph"
+				) {
+					throw invalidNode("Yjs task paragraph");
+				}
+				const checkedAttr = item.getAttribute("checked");
+				return {
+					kind: "paragraph",
+					...(checkedAttr === "true" ? { checked: true } : {}),
+					children: readTextChildren(children[0]),
+				};
+			}),
+		};
+	}
 	if (element.nodeName === "image" || element.nodeName === "attachment") {
 		const attrs = element.getAttributes();
 		return validateNode({
@@ -701,20 +827,42 @@ function readTextChildren(element: Y.XmlElement): TextNode[] {
 		for (const delta of child.toDelta()) {
 			if (typeof delta.insert !== "string") throw invalidNode("Yjs text embed");
 			const attributes = delta.attributes ?? {};
-			const marks = Object.keys(attributes).flatMap((mark) => {
-				if (mark === "strong") return ["bold" as const];
-				if (mark === "em") return ["italic" as const];
-				if (mark === "code") return ["code" as const];
-				throw invalidNode(`Yjs text mark ${mark}`);
-			});
+			const marks: Array<"bold" | "italic" | "code" | "link"> = [];
+			let href: string | undefined;
+			for (const [rawMark, value] of Object.entries(attributes)) {
+				const mark = yattrToMarkName(rawMark);
+				if (mark === "strong") marks.push("bold");
+				else if (mark === "em") marks.push("italic");
+				else if (mark === "code") marks.push("code");
+				else if (mark === "link") {
+					marks.push("link");
+					const hrefValue = (value as { href?: unknown } | null)?.href;
+					if (typeof hrefValue === "string" && hrefValue.length > 0) {
+						href = hrefValue;
+					}
+				} else {
+					throw invalidNode(`Yjs text mark ${rawMark}`);
+				}
+			}
+			if (marks.includes("link") && !href) {
+				throw invalidNode("Yjs link mark href");
+			}
 			parts.push({
 				kind: "text",
 				text: delta.insert,
 				...(marks.length > 0 ? { marks } : {}),
+				...(href !== undefined ? { href } : {}),
 			});
 		}
 		return parts;
 	});
+}
+
+/** y-prosemirror marks two overlapping marks of the same type with a hash
+ * suffix ("link--base64hash"); strip it back to the mark type name. */
+function yattrToMarkName(attrName: string): string {
+	const suffix = /(.*)(--[a-zA-Z0-9+/=]{8})$/;
+	return suffix.exec(attrName)?.[1] ?? attrName;
 }
 
 function migrateLegacyText(doc: Y.Doc): void {
@@ -767,17 +915,29 @@ function invalidNode(reason: string): ResourceContentError {
 interface TextNode {
 	kind: "text";
 	text: string;
-	marks?: Array<"bold" | "italic" | "code">;
+	marks?: Array<"bold" | "italic" | "code" | "link">;
+	href?: string;
 }
 
 type ContentNode =
 	| TextNode
 	| { kind: "paragraph"; children?: TextNode[] }
-	| { kind: "heading"; level: 1 | 2 | 3; children?: TextNode[] }
+	| { kind: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children?: TextNode[] }
+	| { kind: "blockquote"; children?: TextNode[] }
+	| { kind: "code_block"; text: string; language?: string }
+	| { kind: "hr" }
 	| {
 			kind: "list";
 			ordered?: boolean;
 			children?: Array<{ kind: "paragraph"; children?: TextNode[] }>;
+	  }
+	| {
+			kind: "task_list";
+			children?: Array<{
+				kind: "paragraph";
+				checked?: boolean;
+				children?: TextNode[];
+			}>;
 	  }
 	| {
 			kind: "image" | "attachment";
