@@ -228,7 +228,7 @@ export async function renderLoginPage(app: HTMLElement): Promise<void> {
 							setError("danger", userErrorView(cause).detail);
 					}
 				} else {
-					setError("danger", userErrorView(cause).detail);
+					setError("danger", userErrorView(cause as DomApiError).detail);
 				}
 				syncSubmit();
 			}

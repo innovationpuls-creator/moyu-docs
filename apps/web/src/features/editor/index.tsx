@@ -1,10 +1,12 @@
 import { DomApiError } from "@dom/client-sdk";
 import {
 	type AssetReference,
+	type ContentNode,
 	createTextDocument,
 	type NewAssetReference,
 	type TextEditorSurface,
 } from "@dom/editor-core";
+import { markdownToNodes, nodesToMarkdown } from "@dom/editor-core/md";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
@@ -22,6 +24,7 @@ import { CommentsPanel } from "../comments";
 import { HistoryPanel } from "../history";
 import { ImportExportPanel } from "../importexport";
 import { SharePanel } from "../shares";
+import { ReadingView } from "./reading-view";
 
 type OpenedResource = Awaited<ReturnType<typeof resourceRuntime.openResource>>;
 type LocalResourceSnapshot = Awaited<
@@ -43,6 +46,7 @@ type DrawerTab =
 	| "assets"
 	| "share"
 	| "importexport";
+type EditorMode = "reading" | "edit" | "source";
 
 function encodeBase64(bytes: Uint8Array): string {
 	let binary = "";
@@ -413,7 +417,16 @@ function ResourceEditor({
 	const pendingJournalRef = useRef<PendingJournalSnapshot | null>(null);
 	const journalInFlight = useRef(false);
 	const runPendingJournal = useRef<() => void>(() => {});
-	const [text, setText] = useState(document.getText());
+	const [readNodes, setReadNodes] = useState<ContentNode[]>(() =>
+		document.getNodes(),
+	);
+	const [editorMode, setEditorMode] = useState<EditorMode>("edit");
+	const editorModeRef = useRef<EditorMode>("edit");
+	const [markdownDraft, setMarkdownDraft] = useState(() =>
+		nodesToMarkdown(document.getNodes()),
+	);
+	const markdownDirtyRef = useRef(false);
+	const committedMarkdownRef = useRef("");
 	const [title, setTitle] = useState(cache.name);
 	const [journalSeq, setJournalSeq] = useState(cache.journalSeq);
 	const [saveMessage, setSaveMessage] = useState("");
@@ -431,10 +444,29 @@ function ResourceEditor({
 	const [drawerOpen, setDrawerOpen] = useState(
 		() => !window.matchMedia("(max-width: 699px)").matches,
 	);
-	const [sourceMode, setSourceMode] = useState(false);
 	const [trashPending, setTrashPending] = useState(false);
 	const [renameError, setRenameError] = useState("");
 	const [unboundDraft, setUnboundDraft] = useState("");
+	const editorSurfaceNodesRef = useRef<ContentNode[]>(readNodes);
+	editorSurfaceNodesRef.current = readNodes;
+	const switchEditorMode = useCallback(
+		(next: EditorMode) => {
+			editorModeRef.current = next;
+			if (next === "source" && !markdownDirtyRef.current) {
+				const nodes = document.getNodes();
+				editorSurfaceNodesRef.current = nodes;
+				const markdown = nodesToMarkdown(nodes);
+				committedMarkdownRef.current = markdown;
+				setMarkdownDraft(markdown);
+			} else if (next === "reading") {
+				const nodes = document.getNodes();
+				editorSurfaceNodesRef.current = nodes;
+				setReadNodes(nodes);
+			}
+			setEditorMode(next);
+		},
+		[document],
+	);
 	const canQueueJournal = useCallback(
 		() => serverAuthenticatedRef.current && !sessionRevokedRef.current,
 		[sessionRevokedRef],
@@ -705,10 +737,21 @@ function ResourceEditor({
 	}, [document, resourceId]);
 
 	useEffect(() => {
-		const unsubscribe = document.onTextChange((value) => {
+		const unsubscribe = document.onTextChange(() => {
 			documentChangeGenerationRef.current += 1;
 			hasUnconfirmedLocalChangesRef.current = true;
-			setText(value);
+			const nodes = document.getNodes();
+			editorSurfaceNodesRef.current = nodes;
+			if (editorModeRef.current === "reading") {
+				setReadNodes(nodes);
+			}
+			if (!markdownDirtyRef.current) {
+				const markdown = nodesToMarkdown(nodes);
+				if (markdown !== committedMarkdownRef.current) {
+					committedMarkdownRef.current = markdown;
+					setMarkdownDraft(markdown);
+				}
+			}
 			const updates = document.flushLocalUpdates();
 			if (canPublishRealtime()) {
 				const realtime = getResourceRealtimeClient();
@@ -882,6 +925,23 @@ function ResourceEditor({
 	useEffect(() => {
 		setUnboundDraft(resourceRuntime.readUnboundRecoveryDraft());
 	}, []);
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "e") {
+				event.preventDefault();
+				if (editorModeRef.current === "source") {
+					switchEditorMode("edit");
+				} else {
+					switchEditorMode(
+						editorModeRef.current === "edit" ? "reading" : "edit",
+					);
+				}
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [switchEditorMode]);
 
 	useEffect(() => () => document.destroy(), [document]);
 
@@ -1234,41 +1294,164 @@ function ResourceEditor({
 							role="toolbar"
 							aria-label="编辑工具"
 						>
-							<fieldset className="editor-toolbar-group">
-								<legend className="sr-only">文字格式</legend>
-								<button
-									type="button"
-									title="加粗"
-									onClick={() => editorSurface.current?.toggleMark("strong")}
-									aria-label="加粗"
-								>
-									<strong>B</strong>
-								</button>
-								<button
-									type="button"
-									title="斜体"
-									onClick={() => editorSurface.current?.toggleMark("em")}
-									aria-label="斜体"
-								>
-									<i>I</i>
-								</button>
-								<button
-									type="button"
-									title="代码"
-									onClick={() => editorSurface.current?.toggleMark("code")}
-									aria-label="代码"
-								>
-									<code>&lt;/&gt;</code>
-								</button>
-							</fieldset>
+							{editorMode === "edit" && (
+								<>
+									<fieldset className="editor-toolbar-group">
+										<legend className="sr-only">文字格式</legend>
+										<button
+											type="button"
+											title="加粗"
+											onClick={() =>
+												editorSurface.current?.toggleMark("strong")
+											}
+											aria-label="加粗"
+										>
+											<strong>B</strong>
+										</button>
+										<button
+											type="button"
+											title="斜体"
+											onClick={() => editorSurface.current?.toggleMark("em")}
+											aria-label="斜体"
+										>
+											<i>I</i>
+										</button>
+										<button
+											type="button"
+											title="代码"
+											onClick={() => editorSurface.current?.toggleMark("code")}
+											aria-label="代码"
+										>
+											<code>&lt;/&gt;</code>
+										</button>
+									</fieldset>
+									<span className="editor-toolbar-divider" aria-hidden="true" />
+									<span className="editor-toolbar-group">
+										<select
+											aria-label="块类型"
+											data-testid="editor-block-select"
+											defaultValue="paragraph"
+											onChange={(event) => {
+												const value = event.target.value;
+												if (value === "code") {
+													editorSurface.current?.setBlock("code_block");
+												} else if (value.startsWith("h")) {
+													editorSurface.current?.setBlock(
+														"heading",
+														Number(value.slice(1)),
+													);
+												} else {
+													editorSurface.current?.setBlock("paragraph");
+												}
+												event.target.value = "paragraph";
+											}}
+										>
+											<option value="paragraph">正文</option>
+											<option value="h1">标题 1</option>
+											<option value="h2">标题 2</option>
+											<option value="h3">标题 3</option>
+											<option value="h4">标题 4</option>
+											<option value="h5">标题 5</option>
+											<option value="h6">标题 6</option>
+											<option value="code">代码块</option>
+										</select>
+										<button
+											type="button"
+											title="无序列表"
+											onClick={() => editorSurface.current?.toggleList(false)}
+										>
+											• 无序
+										</button>
+										<button
+											type="button"
+											title="有序列表"
+											onClick={() => editorSurface.current?.toggleList(true)}
+										>
+											1. 有序
+										</button>
+										<button
+											type="button"
+											title="任务列表"
+											onClick={() => editorSurface.current?.toggleTaskList()}
+										>
+											☑ 任务
+										</button>
+										<button
+											type="button"
+											title="引用"
+											onClick={() => editorSurface.current?.wrapBlockquote()}
+										>
+											❝ 引用
+										</button>
+										<button
+											type="button"
+											title="分隔线"
+											onClick={() =>
+												editorSurface.current?.insertHorizontalRule()
+											}
+										>
+											— 分隔线
+										</button>
+									</span>
+									<span className="editor-toolbar-divider" aria-hidden="true" />
+									<span className="editor-toolbar-group">
+										<button
+											type="button"
+											title="撤销"
+											aria-label="撤销"
+											onClick={() => editorSurface.current?.undo()}
+										>
+											↶
+										</button>
+										<button
+											type="button"
+											title="重做"
+											aria-label="重做"
+											onClick={() => editorSurface.current?.redo()}
+										>
+											↷
+										</button>
+									</span>
+								</>
+							)}
 							<span className="editor-toolbar-divider" aria-hidden="true" />
-							<button
-								type="button"
-								data-testid="editor-rich-toggle"
-								onClick={() => setSourceMode((value) => !value)}
+							{/* biome-ignore lint/a11y/useSemanticElements: role=group 轻量模式分组 */}
+							<span
+								className="editor-mode-switch"
+								role="group"
+								aria-label="视图模式"
 							>
-								{sourceMode ? "富文本" : "源码"}
-							</button>
+								<button
+									type="button"
+									data-testid="editor-mode-reading"
+									className={editorMode === "reading" ? "active" : ""}
+									title="阅读模式（⌘/Ctrl+E）"
+									onClick={() => switchEditorMode("reading")}
+								>
+									阅读
+								</button>
+								<button
+									type="button"
+									data-testid="editor-mode-edit"
+									className={editorMode === "edit" ? "active" : ""}
+									onClick={() => switchEditorMode("edit")}
+								>
+									编辑
+								</button>
+								<button
+									type="button"
+									data-testid="editor-rich-toggle"
+									className={editorMode === "source" ? "active" : ""}
+									title="Markdown 源码"
+									onClick={() =>
+										switchEditorMode(
+											editorMode === "source" ? "edit" : "source",
+										)
+									}
+								>
+									{editorMode === "source" ? "富文本" : "源码"}
+								</button>
+							</span>
 							<button
 								type="button"
 								className="primary"
@@ -1278,18 +1461,27 @@ function ResourceEditor({
 								保存
 							</button>
 						</div>
-						<div className="editor-source-wrap" hidden={!sourceMode}>
+						{editorMode === "reading" && <ReadingView nodes={readNodes} />}
+						<div
+							className="editor-source-wrap"
+							hidden={editorMode !== "source"}
+						>
 							<textarea
-								value={text}
-								onChange={(event) => document.setText(event.target.value)}
-								aria-label="文档源码"
+								value={markdownDraft}
+								onChange={(event) => {
+									const value = event.target.value;
+									markdownDirtyRef.current = true;
+									setMarkdownDraft(value);
+									document.setNodes(markdownToNodes(value));
+								}}
+								aria-label="文档 Markdown 源码"
 								data-testid="editor-draft-textarea"
 							/>
 						</div>
 						<div
 							className="editor-rich-body"
 							data-testid="editor-rich-body"
-							hidden={sourceMode}
+							hidden={editorMode !== "edit"}
 							ref={editorHost}
 						/>
 						<p className="editor-status-line" data-testid="editor-save-status">
