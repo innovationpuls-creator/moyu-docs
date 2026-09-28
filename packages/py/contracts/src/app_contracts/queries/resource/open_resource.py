@@ -42,6 +42,7 @@ class Mark(Enum):
     bold = "bold"
     italic = "italic"
     code = "code"
+    link = "link"
 
 
 class TextNode(BaseModel):
@@ -51,6 +52,9 @@ class TextNode(BaseModel):
     kind: Literal["text"]
     text: str
     marks: list[Mark] | None = None
+    href: constr(min_length=1) | None = Field(
+        None, description="Required when marks includes 'link'."
+    )
 
 
 class ParagraphNode(BaseModel):
@@ -65,6 +69,9 @@ class Level(IntEnum):
     integer_1 = 1
     integer_2 = 2
     integer_3 = 3
+    integer_4 = 4
+    integer_5 = 5
+    integer_6 = 6
 
 
 class HeadingNode(BaseModel):
@@ -76,6 +83,30 @@ class HeadingNode(BaseModel):
     children: list[TextNode] | None = None
 
 
+class BlockquoteNode(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Literal["blockquote"]
+    children: list[TextNode] | None = None
+
+
+class CodeBlockNode(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Literal["code_block"]
+    text: str
+    language: str | None = None
+
+
+class HrNode(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Literal["hr"]
+
+
 class ListNode(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -83,6 +114,23 @@ class ListNode(BaseModel):
     kind: Literal["list"]
     ordered: bool | None = None
     children: list[ParagraphNode] | None = None
+
+
+class TaskListItemNode(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Literal["paragraph"]
+    checked: bool | None = None
+    children: list[TextNode] | None = None
+
+
+class TaskListNode(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    kind: Literal["task_list"]
+    children: list[TaskListItemNode] | None = None
 
 
 class Kind(Enum):
@@ -105,4 +153,14 @@ class ContentSnapshot(BaseModel):
         extra="forbid",
     )
     text: str
-    nodes: list[TextNode | ParagraphNode | HeadingNode | ListNode | AssetNode]
+    nodes: list[
+        TextNode
+        | ParagraphNode
+        | HeadingNode
+        | BlockquoteNode
+        | CodeBlockNode
+        | HrNode
+        | ListNode
+        | TaskListNode
+        | AssetNode
+    ]

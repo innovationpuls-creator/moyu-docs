@@ -1993,25 +1993,53 @@ export interface components {
 			/** @constant */
 			kind: "text";
 			text: string;
-			marks?: ("bold" | "italic" | "code")[];
+			marks?: ("bold" | "italic" | "code" | "link")[];
+			/** @description Required when marks includes 'link'. */
+			href?: string;
 		};
 		ParagraphNode: {
 			/** @constant */
 			kind: "paragraph";
 			children?: components["schemas"]["TextNode"][];
 		};
+		TaskListItemNode: {
+			/** @constant */
+			kind: "paragraph";
+			checked?: boolean;
+			children?: components["schemas"]["TextNode"][];
+		};
 		HeadingNode: {
 			/** @constant */
 			kind: "heading";
 			/** @enum {integer} */
-			level: 1 | 2 | 3;
+			level: 1 | 2 | 3 | 4 | 5 | 6;
 			children?: components["schemas"]["TextNode"][];
+		};
+		BlockquoteNode: {
+			/** @constant */
+			kind: "blockquote";
+			children?: components["schemas"]["TextNode"][];
+		};
+		CodeBlockNode: {
+			/** @constant */
+			kind: "code_block";
+			text: string;
+			language?: string;
+		};
+		HrNode: {
+			/** @constant */
+			kind: "hr";
 		};
 		ListNode: {
 			/** @constant */
 			kind: "list";
 			ordered?: boolean;
 			children?: components["schemas"]["ParagraphNode"][];
+		};
+		TaskListNode: {
+			/** @constant */
+			kind: "task_list";
+			children?: components["schemas"]["TaskListItemNode"][];
 		};
 		AssetNode: {
 			/** @enum {string} */
@@ -2024,7 +2052,11 @@ export interface components {
 			| components["schemas"]["TextNode"]
 			| components["schemas"]["ParagraphNode"]
 			| components["schemas"]["HeadingNode"]
+			| components["schemas"]["BlockquoteNode"]
+			| components["schemas"]["CodeBlockNode"]
+			| components["schemas"]["HrNode"]
 			| components["schemas"]["ListNode"]
+			| components["schemas"]["TaskListNode"]
 			| components["schemas"]["AssetNode"];
 		/**
 		 * OpenResourceResponse
@@ -2046,7 +2078,9 @@ export interface components {
 					/** @constant */
 					kind: "text";
 					text: string;
-					marks?: ("bold" | "italic" | "code")[];
+					marks?: ("bold" | "italic" | "code" | "link")[];
+					/** @description Required when marks includes 'link'. */
+					href?: string;
 				};
 				ParagraphNode: {
 					/** @constant */
@@ -2057,14 +2091,40 @@ export interface components {
 					/** @constant */
 					kind: "heading";
 					/** @enum {integer} */
-					level: 1 | 2 | 3;
+					level: 1 | 2 | 3 | 4 | 5 | 6;
 					children?: components["schemas"]["TextNode"][];
+				};
+				BlockquoteNode: {
+					/** @constant */
+					kind: "blockquote";
+					children?: components["schemas"]["TextNode"][];
+				};
+				CodeBlockNode: {
+					/** @constant */
+					kind: "code_block";
+					text: string;
+					language?: string;
+				};
+				HrNode: {
+					/** @constant */
+					kind: "hr";
 				};
 				ListNode: {
 					/** @constant */
 					kind: "list";
 					ordered?: boolean;
 					children?: components["schemas"]["ParagraphNode"][];
+				};
+				TaskListItemNode: {
+					/** @constant */
+					kind: "paragraph";
+					checked?: boolean;
+					children?: components["schemas"]["TextNode"][];
+				};
+				TaskListNode: {
+					/** @constant */
+					kind: "task_list";
+					children?: components["schemas"]["TaskListItemNode"][];
 				};
 				AssetNode: {
 					/** @enum {string} */
@@ -2077,7 +2137,11 @@ export interface components {
 					| components["schemas"]["TextNode"]
 					| components["schemas"]["ParagraphNode"]
 					| components["schemas"]["HeadingNode"]
+					| components["schemas"]["BlockquoteNode"]
+					| components["schemas"]["CodeBlockNode"]
+					| components["schemas"]["HrNode"]
 					| components["schemas"]["ListNode"]
+					| components["schemas"]["TaskListNode"]
 					| components["schemas"]["AssetNode"];
 				ContentSnapshot: {
 					text: string;

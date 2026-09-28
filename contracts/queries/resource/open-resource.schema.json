@@ -45,8 +45,16 @@
 				"text": { "type": "string" },
 				"marks": {
 					"type": "array",
-					"items": { "type": "string", "enum": ["bold", "italic", "code"] },
+					"items": {
+						"type": "string",
+						"enum": ["bold", "italic", "code", "link"]
+					},
 					"uniqueItems": true
+				},
+				"href": {
+					"type": "string",
+					"minLength": 1,
+					"description": "Required when marks includes 'link'."
 				}
 			},
 			"required": ["kind", "text"]
@@ -65,10 +73,35 @@
 			"additionalProperties": false,
 			"properties": {
 				"kind": { "const": "heading" },
-				"level": { "type": "integer", "enum": [1, 2, 3] },
+				"level": { "type": "integer", "enum": [1, 2, 3, 4, 5, 6] },
 				"children": { "type": "array", "items": { "$ref": "#/$defs/TextNode" } }
 			},
 			"required": ["kind", "level"]
+		},
+		"BlockquoteNode": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"kind": { "const": "blockquote" },
+				"children": { "type": "array", "items": { "$ref": "#/$defs/TextNode" } }
+			},
+			"required": ["kind"]
+		},
+		"CodeBlockNode": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"kind": { "const": "code_block" },
+				"text": { "type": "string" },
+				"language": { "type": "string" }
+			},
+			"required": ["kind", "text"]
+		},
+		"HrNode": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": { "kind": { "const": "hr" } },
+			"required": ["kind"]
 		},
 		"ListNode": {
 			"type": "object",
@@ -79,6 +112,28 @@
 				"children": {
 					"type": "array",
 					"items": { "$ref": "#/$defs/ParagraphNode" }
+				}
+			},
+			"required": ["kind"]
+		},
+		"TaskListItemNode": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"kind": { "const": "paragraph" },
+				"checked": { "type": "boolean" },
+				"children": { "type": "array", "items": { "$ref": "#/$defs/TextNode" } }
+			},
+			"required": ["kind"]
+		},
+		"TaskListNode": {
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"kind": { "const": "task_list" },
+				"children": {
+					"type": "array",
+					"items": { "$ref": "#/$defs/TaskListItemNode" }
 				}
 			},
 			"required": ["kind"]
@@ -99,7 +154,11 @@
 				{ "$ref": "#/$defs/TextNode" },
 				{ "$ref": "#/$defs/ParagraphNode" },
 				{ "$ref": "#/$defs/HeadingNode" },
+				{ "$ref": "#/$defs/BlockquoteNode" },
+				{ "$ref": "#/$defs/CodeBlockNode" },
+				{ "$ref": "#/$defs/HrNode" },
 				{ "$ref": "#/$defs/ListNode" },
+				{ "$ref": "#/$defs/TaskListNode" },
 				{ "$ref": "#/$defs/AssetNode" }
 			]
 		},
