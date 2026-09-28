@@ -1,10 +1,34 @@
-import { toggleMark } from "prosemirror-commands";
+import {
+	baseKeymap,
+	chainCommands,
+	setBlockType as pmSetBlockType,
+	toggleMark,
+	wrapIn,
+} from "prosemirror-commands";
+import { gapCursor } from "prosemirror-gapcursor";
+import {
+	InputRule,
+	inputRules,
+	textblockTypeInputRule,
+	wrappingInputRule,
+} from "prosemirror-inputrules";
+import { keymap } from "prosemirror-keymap";
 import type { Node as PMNode } from "prosemirror-model";
+import {
+	liftListItem,
+	sinkListItem,
+	splitListItem,
+	wrapInList,
+} from "prosemirror-schema-list";
 import { EditorState, TextSelection } from "prosemirror-state";
+import { findWrapping } from "prosemirror-transform";
 import { EditorView } from "prosemirror-view";
 import {
 	prosemirrorToYXmlFragment,
+	redoCommand,
+	undoCommand,
 	ySyncPlugin,
+	yUndoPlugin,
 	yXmlFragmentToProseMirrorRootNode,
 } from "y-prosemirror";
 import * as Y from "yjs";
@@ -17,7 +41,7 @@ import {
 	remoteCursorKey,
 	remoteCursorsPlugin,
 } from "./pm_cursor.js";
-import { docFromNodes, schema } from "./pm_schema.js";
+import { docFromNodes, nodesFromDoc, schema } from "./pm_schema.js";
 
 /**
  * Content-node model (arch 02): the canonical document tree shared by the
@@ -30,13 +54,21 @@ export type ContentNodeKind =
 	| "paragraph"
 	| "heading"
 	| "list"
+	| "task_list"
+	| "blockquote"
+	| "code_block"
+	| "hr"
 	| "image"
 	| "attachment";
+
+export type TextMark = "bold" | "italic" | "code" | "link";
 
 export interface TextNode {
 	kind: "text";
 	text: string;
-	marks?: Array<"bold" | "italic" | "code">;
+	marks?: TextMark[];
+	/** Required when `marks` includes "link". */
+	href?: string;
 }
 
 export interface ParagraphNode {
@@ -46,7 +78,7 @@ export interface ParagraphNode {
 
 export interface HeadingNode {
 	kind: "heading";
-	level: 1 | 2 | 3;
+	level: 1 | 2 | 3 | 4 | 5 | 6;
 	children?: TextNode[];
 }
 
@@ -54,6 +86,33 @@ export interface ListNode {
 	kind: "list";
 	ordered?: boolean;
 	children?: ParagraphNode[];
+}
+
+/** One task-list item; `checked` is only meaningful inside a task_list. */
+export interface TaskListItemNode {
+	kind: "paragraph";
+	checked?: boolean;
+	children?: TextNode[];
+}
+
+export interface TaskListNode {
+	kind: "task_list";
+	children?: TaskListItemNode[];
+}
+
+export interface BlockquoteNode {
+	kind: "blockquote";
+	children?: TextNode[];
+}
+
+export interface CodeBlockNode {
+	kind: "code_block";
+	text: string;
+	language?: string;
+}
+
+export interface HrNode {
+	kind: "hr";
 }
 
 export interface ImageNode {
@@ -75,6 +134,10 @@ export type ContentNode =
 	| ParagraphNode
 	| HeadingNode
 	| ListNode
+	| TaskListNode
+	| BlockquoteNode
+	| CodeBlockNode
+	| HrNode
 	| ImageNode
 	| AttachmentNode;
 
@@ -94,8 +157,19 @@ const KIND_SET: ReadonlySet<string> = new Set([
 	"paragraph",
 	"heading",
 	"list",
+	"task_list",
+	"blockquote",
+	"code_block",
+	"hr",
 	"image",
 	"attachment",
+]);
+
+const MARK_SET: ReadonlySet<string> = new Set([
+	"bold",
+	"italic",
+	"code",
+	"link",
 ]);
 
 export class ContentNodeError extends Error {}
@@ -112,15 +186,31 @@ export function validateNode(node: ContentNode, path = "$"): void {
 			if (typeof node.text !== "string") {
 				throw new ContentNodeError(`${path}: text requires a string`);
 			}
+			validateMarks(node as TextNode, path);
 			break;
 		case "heading":
-			if (![1, 2, 3].includes(node.level)) {
-				throw new ContentNodeError(`${path}: heading level must be 1|2|3`);
+			if (![1, 2, 3, 4, 5, 6].includes(node.level)) {
+				throw new ContentNodeError(`${path}: heading level must be 1..6`);
 			}
 			validateChildren(node.children, path);
 			break;
 		case "paragraph":
 			validateChildren(node.children, path);
+			break;
+		case "blockquote":
+			validateChildren(node.children, path);
+			break;
+		case "code_block":
+			if (typeof node.text !== "string") {
+				throw new ContentNodeError(`${path}: code_block requires a string`);
+			}
+			if (node.language !== undefined && typeof node.language !== "string") {
+				throw new ContentNodeError(
+					`${path}: code_block language must be a string`,
+				);
+			}
+			break;
+		case "hr":
 			break;
 		case "list":
 			if (node.children !== undefined) {
@@ -128,6 +218,26 @@ export function validateNode(node: ContentNode, path = "$"): void {
 					if (child.kind !== "paragraph") {
 						throw new ContentNodeError(
 							`${path}.children[${i}]: list items must be paragraphs`,
+						);
+					}
+					validateNode(child, `${path}.children[${i}]`);
+				});
+			}
+			break;
+		case "task_list":
+			if (node.children !== undefined) {
+				node.children.forEach((child, i) => {
+					if (child.kind !== "paragraph") {
+						throw new ContentNodeError(
+							`${path}.children[${i}]: task items must be paragraphs`,
+						);
+					}
+					if (
+						child.checked !== undefined &&
+						typeof child.checked !== "boolean"
+					) {
+						throw new ContentNodeError(
+							`${path}.children[${i}]: task checked must be a boolean`,
 						);
 					}
 					validateNode(child, `${path}.children[${i}]`);
@@ -146,6 +256,24 @@ export function validateNode(node: ContentNode, path = "$"): void {
 				throw new ContentNodeError(`${path}: asset node requires a label`);
 			}
 			break;
+	}
+}
+
+function validateMarks(node: TextNode, path: string): void {
+	for (const mark of node.marks ?? []) {
+		if (!MARK_SET.has(mark)) {
+			throw new ContentNodeError(`${path}: unknown text mark ${String(mark)}`);
+		}
+	}
+	if ((node.marks ?? []).includes("link")) {
+		if (typeof node.href !== "string" || node.href.length === 0) {
+			throw new ContentNodeError(
+				`${path}: link mark requires a non-empty href`,
+			);
+		}
+	}
+	if (node.href !== undefined && !(node.marks ?? []).includes("link")) {
+		throw new ContentNodeError(`${path}: href requires the link mark`);
 	}
 }
 
@@ -188,7 +316,23 @@ export function toText(nodes: ContentNode[]): string {
 			case "heading":
 				parts.push((node.children ?? []).map((c) => c.text).join(""));
 				break;
+			case "blockquote":
+				parts.push((node.children ?? []).map((c) => c.text).join(""));
+				break;
+			case "code_block":
+				parts.push(node.text);
+				break;
+			case "hr":
+				parts.push("---");
+				break;
 			case "list":
+				parts.push(
+					(node.children ?? [])
+						.map((p) => (p.children ?? []).map((c) => c.text).join(""))
+						.join("\n"),
+				);
+				break;
+			case "task_list":
 				parts.push(
 					(node.children ?? [])
 						.map((p) => (p.children ?? []).map((c) => c.text).join(""))
@@ -209,6 +353,7 @@ export function toText(nodes: ContentNode[]): string {
 /** Public editor model. The Y.Doc stays private to Editor Core. */
 export interface TextDocument {
 	getText(): string;
+	getNodes(): ContentNode[];
 	setText(value: string): void;
 	setNodes(nodes: ContentNode[]): void;
 	onTextChange(listener: (value: string) => void): () => void;
@@ -234,6 +379,13 @@ export interface TextEditorOptions {
 
 export interface TextEditorSurface {
 	toggleMark(mark: "strong" | "em" | "code"): void;
+	setBlock(kind: "paragraph" | "heading" | "code_block", level?: number): void;
+	toggleList(ordered: boolean): void;
+	toggleTaskList(): void;
+	wrapBlockquote(): void;
+	insertHorizontalRule(): void;
+	undo(): void;
+	redo(): void;
 	selectText(text: string): boolean;
 	getSelectionOffsets(): { anchor: number; head: number };
 	onSelectionChange(
@@ -327,7 +479,7 @@ function textFromFragment(fragment: Y.XmlFragment): string {
 		0,
 		root.content.size,
 		"\n",
-		(node) => assetTokenForNode(node) ?? "",
+		(node) => assetTokenForNode(node) ?? (node.type.name === "hr" ? "---" : ""),
 	);
 }
 
@@ -364,6 +516,131 @@ function createAssetNodeView(
 	};
 }
 
+/** Build the modern editing surface: markdown shortcuts, undo/redo, lists. */
+function modernEditorPlugins(
+	fragment: Y.XmlFragment,
+	remoteCursors: () => Array<() => CursorPosition>,
+) {
+	const headingRule = textblockTypeInputRule(
+		/^(#{1,6})\s$/,
+		schema.nodes.heading,
+		(_state: unknown, match: RegExpMatchArray) => ({
+			level: match[1].length,
+		}),
+	);
+	const bulletListRule = wrappingInputRule(
+		/^\s*([-+*])\s$/,
+		schema.nodes.bulletList,
+	);
+	const orderedListRule = wrappingInputRule(
+		/^\s*(\d+)\.\s$/,
+		schema.nodes.orderedList,
+	);
+	const blockquoteRule = wrappingInputRule(/^\s*>\s$/, schema.nodes.blockquote);
+	const codeBlockRule = textblockTypeInputRule(
+		/^```(\w+)?\s?$/,
+		schema.nodes.code_block,
+		(_state: unknown, match: RegExpMatchArray) => ({
+			language: match[1] ?? "",
+		}),
+	);
+	const horizontalRule = new InputRule(
+		/^(?:---|\*\*\*|___)\s$/,
+		(state, _match, start, end) =>
+			state.tr.replaceRangeWith(
+				start,
+				end,
+				schema.nodes.horizontal_rule.create(),
+			),
+	);
+	const taskListRule = new InputRule(
+		/^- \[( |x|X)\] $/,
+		(state, match, start, end) => {
+			const tr = state.tr.delete(start, end);
+			const taskItem = schema.nodes.taskItem.create(
+				{ checked: match[1].toLowerCase() === "x" ? "true" : "false" },
+				[schema.nodes.paragraph.create(null, [])],
+			);
+			tr.replaceRangeWith(
+				start,
+				start,
+				schema.nodes.taskList.create(null, [taskItem]),
+			);
+			tr.setSelection(TextSelection.near(tr.doc.resolve(start + 1)));
+			return tr;
+		},
+	);
+	const listKeymap = keymap({
+		Enter: chainCommands(
+			splitListItem(schema.nodes.listItem),
+			splitListItem(schema.nodes.taskItem),
+		),
+		Tab: chainCommands(
+			sinkListItem(schema.nodes.bulletList),
+			sinkListItem(schema.nodes.orderedList),
+			sinkListItem(schema.nodes.taskList),
+		),
+		"Shift-Tab": chainCommands(
+			liftListItem(schema.nodes.listItem),
+			liftListItem(schema.nodes.taskItem),
+		),
+		Backspace: chainCommands(
+			liftListItem(schema.nodes.listItem),
+			liftListItem(schema.nodes.taskItem),
+		),
+	});
+	return [
+		ySyncPlugin(fragment),
+		yUndoPlugin(),
+		remoteCursorsPlugin(remoteCursors),
+		keymap(baseKeymap),
+		listKeymap,
+		inputRules({
+			rules: [
+				headingRule,
+				bulletListRule,
+				orderedListRule,
+				blockquoteRule,
+				codeBlockRule,
+				horizontalRule,
+				taskListRule,
+			],
+		}),
+		gapCursor(),
+	];
+}
+
+/** Wrap the current block into a task list (v1: single task item). */
+function toggleTaskListCommand(view: EditorView): boolean {
+	const { state, dispatch } = view;
+	if (liftListItem(schema.nodes.taskItem)(state, dispatch)) return true;
+	const { $from } = state.selection;
+	const range = $from.blockRange();
+	if (!range) return false;
+	const block = state.doc.nodeAt(range.start);
+	if (!block || !block.isTextblock) return false;
+	const taskItem = schema.nodes.taskItem.create({ checked: "false" }, [block]);
+	const taskList = schema.nodes.taskList.create(null, [taskItem]);
+	const tr = state.tr.replaceRangeWith(range.start, range.end, taskList);
+	view.dispatch(tr);
+	view.focus();
+	return true;
+}
+
+function insertHorizontalRuleCommand(view: EditorView): void {
+	const { state, dispatch } = view;
+	const { $from } = state.selection;
+	if ($from.parent.inlineContent && $from.depth > 0) {
+		const after = $from.after($from.depth);
+		dispatch(state.tr.insert(after, schema.nodes.horizontal_rule.create()));
+	} else {
+		dispatch(
+			state.tr.replaceSelectionWith(schema.nodes.horizontal_rule.create()),
+		);
+	}
+	view.focus();
+}
+
 /** Create a local-first Yjs-backed document without exposing its Y.Doc. */
 export function createTextDocument(seed?: Uint8Array): TextDocument {
 	const doc = new Y.Doc();
@@ -383,6 +660,8 @@ export function createTextDocument(seed?: Uint8Array): TextDocument {
 	});
 	return {
 		getText: () => textFromFragment(fragment),
+		getNodes: () =>
+			nodesFromDoc(yXmlFragmentToProseMirrorRootNode(fragment, schema)),
 		setText(value) {
 			if (textFromFragment(fragment) === value) return;
 			replaceFragmentFromText(doc, fragment, value);
@@ -416,15 +695,10 @@ export function createTextDocument(seed?: Uint8Array): TextDocument {
 			const selectionListeners = new Set<
 				(selection: { anchor: number; head: number }) => void
 			>();
-			let state = EditorState.create({
-				schema,
-				plugins: [
-					ySyncPlugin(fragment),
-					remoteCursorsPlugin(() =>
-						remoteCursors.map((cursor) => () => cursor),
-					),
-				],
-			});
+			const editorPlugins = modernEditorPlugins(fragment, () =>
+				remoteCursors.map((cursor) => () => cursor),
+			);
+			let state = EditorState.create({ schema, plugins: editorPlugins });
 			const viewRef: { current?: EditorView } = {};
 			const view = new EditorView(host, {
 				state,
@@ -454,6 +728,52 @@ export function createTextDocument(seed?: Uint8Array): TextDocument {
 				toggleMark(mark) {
 					const command = toggleMark(schema.marks[mark]);
 					command(view.state, view.dispatch);
+					view.focus();
+				},
+				setBlock(kind, level) {
+					const { state, dispatch } = view;
+					if (kind === "paragraph") {
+						pmSetBlockType(schema.nodes.paragraph)(state, dispatch);
+					} else if (kind === "heading") {
+						pmSetBlockType(schema.nodes.heading, {
+							level: level ?? 1,
+						})(state, dispatch);
+					} else if (kind === "code_block") {
+						pmSetBlockType(schema.nodes.code_block)(state, dispatch);
+					}
+					view.focus();
+				},
+				toggleList(ordered) {
+					const { state, dispatch } = view;
+					const listType = ordered
+						? schema.nodes.orderedList
+						: schema.nodes.bulletList;
+					const { $from } = state.selection;
+					const range = $from.blockRange();
+					const wrap = range ? findWrapping(range, listType) : null;
+					if (wrap) {
+						wrapInList(listType)(state, dispatch);
+					} else {
+						liftListItem(schema.nodes.listItem)(state, dispatch);
+					}
+					view.focus();
+				},
+				toggleTaskList() {
+					toggleTaskListCommand(view);
+				},
+				wrapBlockquote() {
+					wrapIn(schema.nodes.blockquote)(view.state, view.dispatch);
+					view.focus();
+				},
+				insertHorizontalRule() {
+					insertHorizontalRuleCommand(view);
+				},
+				undo() {
+					undoCommand(view.state, view.dispatch);
+					view.focus();
+				},
+				redo() {
+					redoCommand(view.state, view.dispatch);
 					view.focus();
 				},
 				selectText(value) {

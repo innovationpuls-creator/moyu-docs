@@ -1,7 +1,9 @@
 /**
- * ProseMirror runtime grounding (ADR-0050): the editor-core Schema validates
- * PM docs structurally and round-trips them against the canonical node model.
- * The textarea stays the journal source of truth; PM is the rich view layer.
+ * ProseMirror runtime grounding (ADR-0050, ADR-0058): the editor-core Schema
+ * validates PM docs structurally and round-trips them against the canonical
+ * node model. The canonical node model stays authoritative; PM is the rich
+ * view layer (extension ADR-0058 added blockquote / code_block / hr /
+ * task_list / link mark / heading 1-6).
  */
 
 import { type Node as PMNode, Schema } from "prosemirror-model";
@@ -26,8 +28,49 @@ export const schema = new Schema({
 				{ tag: "h1", attrs: { level: 1 } },
 				{ tag: "h2", attrs: { level: 2 } },
 				{ tag: "h3", attrs: { level: 3 } },
+				{ tag: "h4", attrs: { level: 4 } },
+				{ tag: "h5", attrs: { level: 5 } },
+				{ tag: "h6", attrs: { level: 6 } },
 			],
 			toDOM: (node) => [`h${node.attrs.level}`, 0],
+		},
+		blockquote: {
+			content: "inline*",
+			group: "block",
+			parseDOM: [{ tag: "blockquote" }],
+			toDOM: () => ["blockquote", 0],
+		},
+		code_block: {
+			content: "text*",
+			group: "block",
+			code: true,
+			defining: true,
+			attrs: { language: { default: "" } },
+			parseDOM: [
+				{
+					tag: "pre",
+					getAttrs: (dom) => ({
+						language: (dom as HTMLElement).getAttribute("data-language") ?? "",
+					}),
+				},
+			],
+			toDOM: (node) => [
+				"pre",
+				[
+					"code",
+					{
+						class: node.attrs.language ? `language-${node.attrs.language}` : "",
+					},
+					0,
+				],
+			],
+		},
+		hr: {
+			group: "block",
+			atom: true,
+			selectable: true,
+			parseDOM: [{ tag: "hr" }],
+			toDOM: () => ["hr"],
 		},
 		bulletList: {
 			content: "listItem+",
@@ -41,10 +84,31 @@ export const schema = new Schema({
 			parseDOM: [{ tag: "ol" }],
 			toDOM: () => ["ol", 0],
 		},
+		taskList: {
+			content: "taskItem+",
+			group: "block",
+			parseDOM: [{ tag: "ul[data-task-list]" }],
+			toDOM: () => ["ul", { "data-task-list": "true" }, 0],
+		},
 		listItem: {
 			content: "paragraph block*",
 			parseDOM: [{ tag: "li" }],
 			toDOM: () => ["li", 0],
+		},
+		taskItem: {
+			content: "paragraph block*",
+			defining: true,
+			attrs: { checked: { default: "false" } },
+			parseDOM: [
+				{
+					tag: "li[data-checked]",
+					getAttrs: (dom) => ({
+						checked:
+							(dom as HTMLElement).getAttribute("data-checked") ?? "false",
+					}),
+				},
+			],
+			toDOM: (node) => ["li", { "data-checked": node.attrs.checked }, 0],
 		},
 		image: {
 			group: "block",
@@ -131,6 +195,22 @@ export const schema = new Schema({
 			code: true,
 			parseDOM: [{ tag: "code" }],
 			toDOM: () => ["code", 0],
+		},
+		link: {
+			attrs: { href: { default: null } },
+			inclusive: false,
+			parseDOM: [
+				{
+					tag: "a[href]",
+					getAttrs: (dom) => ({
+						href: (dom as HTMLElement).getAttribute("href"),
+					}),
+				},
+			],
+			toDOM: (node) => {
+				const { href } = node.attrs;
+				return href ? ["a", { href }, 0] : ["a", 0];
+			},
 		},
 	},
 });

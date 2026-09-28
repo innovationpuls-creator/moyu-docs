@@ -69,6 +69,41 @@ describe("Editor Core text document", () => {
 		reopened.destroy();
 	});
 
+	it("exposes read views of modern blocks through getNodes and getText", () => {
+		const document = createTextDocument();
+		document.setNodes([
+			{ kind: "heading", level: 4, children: [{ kind: "text", text: "小节" }] },
+			{ kind: "blockquote", children: [{ kind: "text", text: "引用" }] },
+			{ kind: "code_block", text: "x", language: "ts" },
+			{ kind: "hr" },
+			{
+				kind: "task_list",
+				children: [
+					{
+						kind: "paragraph",
+						checked: true,
+						children: [{ kind: "text", text: "A" }],
+					},
+				],
+			},
+		] as never[]);
+
+		const nodes = document.getNodes();
+		expect(nodes[0]).toMatchObject({ kind: "heading", level: 4 });
+		expect(nodes[1]).toMatchObject({ kind: "blockquote" });
+		expect(nodes[2]).toMatchObject({ kind: "code_block", language: "ts" });
+		expect(nodes[3]).toMatchObject({ kind: "hr" });
+		expect(nodes[4]).toMatchObject({ kind: "task_list" });
+
+		const reopened = createTextDocument(document.exportState());
+		expect(reopened.getText()).toBe("小节\n引用\nx\n---\nA");
+		const reopenedNodes = reopened.getNodes();
+		expect(reopenedNodes).toEqual(nodes);
+
+		document.destroy();
+		reopened.destroy();
+	});
+
 	it("notifies subscribers after local and remote document updates", () => {
 		const author = createTextDocument();
 		const replica = createTextDocument(author.exportState());

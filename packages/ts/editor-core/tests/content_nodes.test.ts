@@ -38,8 +38,11 @@ describe("content-node model", () => {
 
 	it("rejects invalid heading levels", () => {
 		expect(() =>
-			validateNode({ kind: "heading", level: 4, children: [] } as never),
+			validateNode({ kind: "heading", level: 7, children: [] } as never),
 		).toThrowError(ContentNodeError);
+		expect(() =>
+			validateNode({ kind: "heading", level: 6, children: [] }),
+		).not.toThrowError();
 	});
 
 	it("rejects non-text children of a paragraph", () => {
@@ -89,5 +92,75 @@ describe("content-node model", () => {
 				label: "diagram.png",
 			} as never),
 		).toThrowError(ContentNodeError);
+	});
+
+	it("validates task lists, blockquotes, code blocks and rule marks", () => {
+		expect(
+			validateNode({
+				kind: "task_list",
+				children: [
+					{
+						kind: "paragraph",
+						checked: true,
+						children: [{ kind: "text", text: "完成" }],
+					},
+					{ kind: "paragraph", children: [{ kind: "text", text: "待办" }] },
+				],
+			}),
+		).toBeUndefined();
+		expect(() =>
+			validateNode({
+				kind: "task_list",
+				children: [{ kind: "heading", level: 1 } as never],
+			}),
+		).toThrowError(ContentNodeError);
+		expect(
+			validateNode({
+				kind: "blockquote",
+				children: [{ kind: "text", text: "引用" }],
+			}),
+		).toBeUndefined();
+		expect(
+			validateNode({ kind: "code_block", text: "const x = 1", language: "ts" }),
+		).toBeUndefined();
+		expect(validateNode({ kind: "hr" })).toBeUndefined();
+	});
+
+	it("requires href on link-marked text and rejects unknown marks", () => {
+		expect(() =>
+			validateNode({ kind: "text", text: "x", marks: ["link"] } as never),
+		).toThrowError(ContentNodeError);
+		expect(
+			validateNode({
+				kind: "text",
+				text: "x",
+				marks: ["link"],
+				href: "https://a.b",
+			}),
+		).toBeUndefined();
+		expect(() =>
+			validateNode({ kind: "text", text: "x", marks: ["underline"] as never }),
+		).toThrowError(ContentNodeError);
+	});
+
+	it("projects modern block kinds into plain text", () => {
+		expect(
+			toText([
+				{ kind: "blockquote", children: [{ kind: "text", text: "引用" }] },
+				{ kind: "code_block", text: "第一行\n第二行" },
+				{ kind: "hr" },
+				{
+					kind: "task_list",
+					children: [
+						{
+							kind: "paragraph",
+							checked: true,
+							children: [{ kind: "text", text: "勾选" }],
+						},
+						{ kind: "paragraph", children: [{ kind: "text", text: "未勾" }] },
+					],
+				},
+			]),
+		).toBe("引用\n第一行\n第二行\n---\n勾选\n未勾");
 	});
 });
