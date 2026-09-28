@@ -3260,3 +3260,325 @@ body.console-surface #app {
 		transition: none;
 	}
 }
+
+/* ==========================================================================
+       编辑器现代化（ADR-0058）：阅读/编辑/源码三模式 + 容器填满视口适配
+       ========================================================================== */
+
+/* 纸面填满画布可视高度：顶部工具条固定，正文区域内部滚动 */
+.editor-canvas-container {
+	overflow: hidden;
+}
+
+.editor-doc-paper {
+	height: 100%;
+	min-height: 0;
+	box-sizing: border-box;
+}
+
+/* 三种模式的正文宿主统一吸收剩余高度并在内部滚动 */
+body.console-surface [data-testid="editor-rich-body"] {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+body.console-surface .editor-rich-body .ProseMirror {
+	min-height: 0;
+}
+
+.editor-doc-paper .editor-source-wrap {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+}
+
+.editor-doc-paper .editor-source-wrap textarea {
+	flex: 1 1 auto;
+	min-height: 0;
+	resize: none;
+	overflow: auto;
+	box-sizing: border-box;
+	border: 1px solid var(--border-input);
+	border-radius: var(--console-radius-md);
+	font-family: var(--font-mono);
+	font-size: 13.5px;
+	line-height: 1.7;
+	tab-size: 4;
+}
+
+.reading-view {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 4px 6px 40px;
+	font-size: 15.5px;
+	line-height: 1.85;
+	color: var(--ink-primary);
+}
+
+.reading-view > *:first-child {
+	margin-top: 0;
+}
+
+.reading-view h1,
+.reading-view h2,
+.reading-view h3,
+.reading-view h4,
+.reading-view h5,
+.reading-view h6 {
+	font-family: var(--font-display);
+	font-weight: 800;
+	color: var(--ink-primary);
+	line-height: 1.35;
+	margin: 1.4em 0 0.5em;
+}
+
+.reading-view h1 {
+	font-size: 28px;
+}
+
+.reading-view h2 {
+	font-size: 24px;
+}
+
+.reading-view h3 {
+	font-size: 20px;
+}
+
+.reading-view h4 {
+	font-size: 17px;
+}
+
+.reading-view h5 {
+	font-size: 15.5px;
+}
+
+.reading-view h6 {
+	font-size: 14px;
+	color: var(--ink-secondary);
+}
+
+.reading-view p {
+	margin: 0 0 0.9em;
+}
+
+.reading-view ul,
+.reading-view ol {
+	margin: 0 0 1em;
+	padding-left: 1.6em;
+}
+
+.reading-view li {
+	margin: 0.25em 0;
+}
+
+.reading-view blockquote {
+	margin: 0 0 1em;
+	padding: 4px 16px;
+	border-left: 4px solid var(--accent-coral);
+	background: rgba(251, 245, 235, 0.5);
+	border-radius: 0 var(--console-radius-sm) var(--console-radius-sm) 0;
+	color: var(--ink-secondary);
+}
+
+.reading-view .reading-code-block {
+	position: relative;
+	margin: 0 0 1em;
+	padding: 30px 14px 12px;
+	background: rgba(27, 58, 71, 0.92);
+	border-radius: var(--console-radius-md);
+	overflow-x: auto;
+}
+
+.reading-view .reading-code-block code {
+	color: #eef4ec;
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.6;
+	white-space: pre;
+	display: block;
+}
+
+.reading-view .reading-code-lang {
+	position: absolute;
+	top: 6px;
+	left: 14px;
+	font: 10.5px var(--font-mono);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: rgba(238, 244, 236, 0.65);
+}
+
+.reading-view hr {
+	border: 0;
+	border-top: 1px solid var(--border-card);
+	margin: 1.6em auto;
+	width: 60%;
+}
+
+.reading-view img {
+	max-width: 100%;
+	border-radius: var(--console-radius-md);
+	display: block;
+	margin: 0.6em 0 1em;
+}
+
+.reading-view a {
+	color: var(--accent-coral-active);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.reading-view .reading-task-list {
+	list-style: none;
+	padding-left: 0;
+}
+
+.reading-view .reading-task-list li {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.reading-view .reading-task-list input[type="checkbox"] {
+	margin-top: 5px;
+	accent-color: var(--accent-coral);
+}
+
+.reading-view .reading-attachment {
+	display: flex;
+	align-items: center;
+}
+
+.reading-view .reading-attachment a {
+	text-decoration: none;
+	padding: 6px 12px;
+	border: 1px solid var(--border-input);
+	border-radius: var(--radius-pill);
+	background: rgba(255, 253, 249, 0.9);
+	color: var(--ink-primary);
+	font-weight: 600;
+}
+
+.reading-view .reading-empty {
+	color: var(--ink-muted);
+}
+
+/* 编辑模式下新块类型的 ProseMirror 视觉 */
+.editor-rich-body .ProseMirror blockquote {
+	margin: 0.4em 0 0.9em;
+	padding: 2px 14px;
+	border-left: 4px solid var(--accent-coral);
+	border-radius: 0 var(--console-radius-sm) var(--console-radius-sm) 0;
+	background: rgba(251, 245, 235, 0.45);
+}
+
+.editor-rich-body .ProseMirror pre {
+	margin: 0.4em 0 0.9em;
+	padding: 12px 14px;
+	background: rgba(27, 58, 71, 0.92);
+	border-radius: var(--console-radius-md);
+	overflow-x: auto;
+}
+
+.editor-rich-body .ProseMirror pre code {
+	font-family: var(--font-mono);
+	font-size: 13px;
+	line-height: 1.6;
+	color: #eef4ec;
+	white-space: pre;
+}
+
+.editor-rich-body .ProseMirror hr {
+	margin: 1.4em auto;
+	width: 60%;
+}
+
+.editor-rich-body .ProseMirror ul[data-task-list] {
+	list-style: none;
+	padding-left: 0;
+}
+
+.editor-rich-body .ProseMirror li[data-checked]::before {
+	content: "☐";
+	margin-right: 7px;
+	color: var(--ink-muted);
+}
+
+.editor-rich-body .ProseMirror li[data-checked="true"]::before {
+	content: "☑";
+	color: var(--accent-coral-active);
+}
+
+/* 模式切换分段控件 */
+.editor-mode-switch {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid var(--border-input);
+	border-radius: var(--radius-pill);
+	overflow: hidden;
+	background: rgba(255, 253, 249, 0.9);
+}
+
+.editor-mode-switch button {
+	border: none !important;
+	border-radius: 0 !important;
+	padding: 6px 12px;
+	background: transparent;
+	color: var(--ink-secondary);
+}
+
+.editor-mode-switch button + button {
+	border-left: 1px solid var(--border-input) !important;
+}
+
+.editor-mode-switch button:hover {
+	background: rgba(244, 165, 115, 0.14);
+}
+
+.editor-mode-switch button.active {
+	background: var(--accent-coral);
+	color: var(--ink-on-accent);
+	border-color: var(--accent-coral) !important;
+}
+
+.editor-toolbar select {
+	padding: 5px 8px;
+	border: 1px solid var(--border-input);
+	border-radius: var(--radius-pill);
+	background: rgba(255, 253, 249, 0.9);
+	font-family: var(--font-display);
+	font-size: 12.5px;
+	font-weight: 700;
+	color: var(--ink-primary);
+}
+
+@media (max-width: 1099px) {
+	.editor-doc-paper {
+		padding: 32px 36px;
+	}
+
+	.editor-canvas-container {
+		padding: 28px 32px;
+	}
+}
+
+@media (max-width: 699px) {
+	.editor-canvas-container {
+		padding: 16px;
+	}
+
+	.editor-doc-paper {
+		padding: 24px 18px 32px;
+		height: auto;
+		min-height: 0;
+	}
+
+	.reading-view,
+	body.console-surface [data-testid="editor-rich-body"],
+	.editor-doc-paper .editor-source-wrap {
+		flex: none;
+		min-height: 420px;
+	}
+}
