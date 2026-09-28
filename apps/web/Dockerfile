@@ -5,7 +5,6 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 ARG NPM_REGISTRY=https://registry.npmjs.org/
-ENV npm_config_registry=${NPM_REGISTRY}
 RUN corepack enable
 # 先复制 lock 与全部 workspace 包 manifest，最大化依赖层缓存命中。
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -18,7 +17,8 @@ COPY packages/ts/realtime-protocol/package.json packages/ts/realtime-protocol/pa
 COPY packages/ts/resource-runtime/package.json packages/ts/resource-runtime/package.json
 COPY packages/ts/yjs-runtime/package.json packages/ts/yjs-runtime/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter "@dom/web..."
+    printf 'registry=%s\n' "${NPM_REGISTRY}" > /app/.npmrc \
+    && pnpm install --frozen-lockfile --filter "@dom/web..."
 COPY packages/ts ./packages/ts
 COPY apps/web ./apps/web
 RUN pnpm --filter @dom/web build

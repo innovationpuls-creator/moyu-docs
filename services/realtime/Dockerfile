@@ -5,8 +5,8 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 # npm registry 可覆盖（国内部署可传 npmmirror；非敏感值，落层可接受）。
+# 注意：pnpm 12 忽略 npm_config_registry 环境变量，必须写入 /app/.npmrc 才生效。
 ARG NPM_REGISTRY=https://registry.npmjs.org/
-ENV npm_config_registry=${NPM_REGISTRY}
 RUN corepack enable
 # 先复制 lock 与各 workspace 包 manifest，最大化依赖层缓存命中。
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
@@ -14,7 +14,8 @@ COPY packages/ts/contracts/package.json packages/ts/contracts/package.json
 COPY packages/ts/realtime-protocol/package.json packages/ts/realtime-protocol/package.json
 COPY services/realtime/package.json services/realtime/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter "@dom/realtime..."
+    printf 'registry=%s\n' "${NPM_REGISTRY}" > /app/.npmrc \
+    && pnpm install --frozen-lockfile --filter "@dom/realtime..."
 COPY packages/ts/contracts ./packages/ts/contracts
 COPY packages/ts/realtime-protocol ./packages/ts/realtime-protocol
 COPY services/realtime ./services/realtime
