@@ -102,7 +102,7 @@ describe("ProseMirror adapter", () => {
 				],
 			},
 		] as never[];
-		const round = fromProseMirror(toProseMirror(nodes)) as Array<
+		const round = fromProseMirror(toProseMirror(nodes)) as unknown as Array<
 			Record<string, unknown>
 		>;
 		expect(round[0]).toMatchObject({ kind: "heading", level: 5 });

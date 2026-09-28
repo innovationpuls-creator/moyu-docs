@@ -524,7 +524,7 @@ function modernEditorPlugins(
 	const headingRule = textblockTypeInputRule(
 		/^(#{1,6})\s$/,
 		schema.nodes.heading,
-		(_state: unknown, match: RegExpMatchArray) => ({
+		(match: RegExpMatchArray) => ({
 			level: match[1].length,
 		}),
 	);
@@ -540,7 +540,7 @@ function modernEditorPlugins(
 	const codeBlockRule = textblockTypeInputRule(
 		/^```(\w+)?\s?$/,
 		schema.nodes.code_block,
-		(_state: unknown, match: RegExpMatchArray) => ({
+		(match: RegExpMatchArray) => ({
 			language: match[1] ?? "",
 		}),
 	);
@@ -594,7 +594,6 @@ function modernEditorPlugins(
 		yUndoPlugin(),
 		remoteCursorsPlugin(remoteCursors),
 		keymap(baseKeymap),
-		listKeymap,
 		inputRules({
 			rules: [
 				headingRule,
